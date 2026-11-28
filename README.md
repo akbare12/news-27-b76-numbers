@@ -30,6 +30,9 @@ China's +4.2% stock surge, and New Zealand's hung 65–65 parliament.
 - **HOW SURE legend** — OFFICIAL = authority, CONFIRMED = 2+ outlets,
   REPORTED = 1 outlet, CLAIM = one side, unverified. Every card carries its
   source and a C / R / O badge.
+- **No clipped text** — every headline auto-fits its card (serif 10→9→8 as
+  needed) and the DATE CHECK "NOT YET" line wraps to two lines, so no
+  headline or list item runs past the right edge of the page.
 
 ## Files
 
@@ -40,8 +43,9 @@ China's +4.2% stock surge, and New Zealand's hung 65–65 parliament.
   No temp files, no replace, no chmod of any directory.
 - `gen.py` also asserts the page while rendering: the date title is the
   largest text, 6 numbers in the band, art on every card, a dotted/tan map
-  (never a green schematic), pins on their labelled cities, and 38 stories
-  in 7 regions.
+  (never a green schematic), pins on their labelled cities, 38 stories
+  in 7 regions, and every headline / DATE CHECK item / footer line fits
+  inside its box (no text runs past the page edge).
 
 ## Sources
 

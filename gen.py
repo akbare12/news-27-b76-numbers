@@ -29,6 +29,16 @@ def wrap(d, text, font, width):
         out.append(cur)
     return out
 
+def fit(d, text, path, sizes, maxw):
+    """Largest font size in `sizes` whose rendered width fits `maxw`."""
+    for s in sizes:
+        f = F(path, s)
+        if d.textlength(text, font=f) <= maxw:
+            return f
+    f = F(path, sizes[-1])
+    assert d.textlength(text, font=f) <= maxw, text
+    return f
+
 def badge(d, x, y, code):
     d.rounded_rectangle([x, y, x + 24, y + 14], 3, fill=RED)
     d.text((x + 12, y + 7), code, font=F(SANS_B, 9), fill=LIGHT, anchor="mm")
@@ -243,6 +253,9 @@ def draw_map(d, mx, my, mw, mh):
     for city, (lon, lat, n) in PINS.items():
         px = mx + (lon + 180) / 360 * mw
         py = my + (85 - lat) / 145 * mh
+        # keep the whole pin (circle + number) inside the map frame
+        px = min(max(px, mx + 8), mx + mw - 8)
+        py = min(max(py, my + 8), my + mh - 8)
         d.ellipse([px - 8, py - 8, px + 8, py + 8], fill=RED, outline=LIGHT, width=1)
         d.text((px, py), str(n), font=F(SANS_B, 8), fill=LIGHT, anchor="mm")
     d.text((mx + 4, my + 3), "WHERE IT HAPPENED", font=F(SANS_B, 9), fill=NAVY)
@@ -300,7 +313,8 @@ def main():
         d.text((x + 8, yy), "%02d  %s - %s" % (n, r, tag), font=F(SANS_B, 9), fill=RED)
         badge(d, x + hw - 32, yy - 2, bd)
         yy += 14
-        d.text((x + 8, yy), head, font=F(SERIF, 13), fill=INK)
+        hf = fit(d, head, SERIF, (13, 12, 11), hw - 24)
+        d.text((x + 8, yy), head, font=hf, fill=INK)
         yy += 18
         for ln in wrap(d, deck, F(SANS, 10), hw - 16)[:3]:
             d.text((x + 8, yy), ln, font=F(SANS, 10), fill=INK)
@@ -321,7 +335,8 @@ def main():
         d.text((x + 6, yy), lab, font=F(SANS_B, 8), fill=RED)
         badge(d, x + cw2 - 30, yy - 1, bd)
         yy += 11
-        d.text((x + 6, yy), head, font=F(SERIF, 10), fill=INK)
+        hf = fit(d, head, SERIF, (10, 9, 8), cw2 - 18)
+        d.text((x + 6, yy), head, font=hf, fill=INK)
         yy += 13
         for ln in wrap(d, deck, F(SANS, 8), cw2 - 12)[:2]:
             d.text((x + 6, yy), ln, font=F(SANS, 8), fill=INK)
@@ -342,12 +357,14 @@ def main():
     draw_map(d, 648, 762, 362, 110)
     d.text((648, 876), "PINS: 1 Kyiv  2 Shanghai  3 Wellington  4 Hormuz  5 Brussels  10 New York  12 Kinshasa  13 Ankara",
            font=F(SANS, 7), fill=GREY)
+    assert d.textlength("PINS: 1 Kyiv  2 Shanghai  3 Wellington  4 Hormuz  5 Brussels  10 New York  12 Kinshasa  13 Ankara", font=F(SANS, 7)) <= 362
     # DATE CHECK - red-bordered box, rotated list, two parts
     dx, dy, dw, dh = 648, 890, 362, 110
     d.rectangle([dx, dy, dx + dw, dy + dh], outline=RED, width=2, fill=(255, 248, 244))
     d.text((dx + 8, dy + 6), "DATE CHECK - LEFT OUT ON PURPOSE", font=F(SANS_B, 10), fill=RED)
     yy = dy + 22
     for i, e in enumerate(EXCLUDED):
+        assert d.textlength("- " + e, font=F(SANS, 8)) <= 172, e
         col = i % 2
         x = dx + 8 + col * 180
         if col == 0:
@@ -356,12 +373,18 @@ def main():
         if col == 1:
             yy += 12
     yy += 2
-    d.text((dx + 8, yy), "NOT YET: " + "  -  ".join(NOTYET), font=F(SANS_B, 8), fill=NAVY)
+    ny_lines = wrap(d, "NOT YET: " + "  -  ".join(NOTYET), F(SANS_B, 8), dw - 16)
+    assert len(ny_lines) <= 2, ny_lines
+    for ln in ny_lines:
+        d.text((dx + 8, yy), ln, font=F(SANS_B, 8), fill=NAVY)
+        yy += 12
     # footer: HOW SURE legend + sources
     d.text((14, 1002), "HOW SURE:  OFFICIAL = authority   -   CONFIRMED = 2+ outlets   -   REPORTED = 1 outlet   -   CLAIM = one side, unverified",
            font=F(SANS_B, 8), fill=NAVY)
     d.text((14, 1014), "Sources: AP, Reuters, AFP, RNZ, Kyiv Post, Brief Daily, OpenChronicle. Scenes are drawn illustrations, not photographs.",
            font=F(SANS, 8), fill=GREY)
+    assert d.textlength("HOW SURE:  OFFICIAL = authority   -   CONFIRMED = 2+ outlets   -   REPORTED = 1 outlet   -   CLAIM = one side, unverified", font=F(SANS_B, 8)) <= W - 28
+    assert d.textlength("Sources: AP, Reuters, AFP, RNZ, Kyiv Post, Brief Daily, OpenChronicle. Scenes are drawn illustrations, not photographs.", font=F(SANS, 8)) <= W - 28
     out = os.environ.get("OUT", "entry.png")
     img.save(out, optimize=True)
     sz = os.path.getsize(out)
